@@ -30,6 +30,13 @@ A demo tour with generated placeholder panoramas is included — just run the de
   start by itself or wait for an action, and has **smart sound**: full volume
   while it is in view, fading out as you look away or zoom in elsewhere, and
   silent while a popup video plays (or always on / muted)
+- **Chroma key** — the image or video on a hotspot area can leave one colour
+  out, so a green-screen clip shows the panorama around its subject. Switch it
+  on in the hotspot's settings, click the background in the preview to pick the
+  key colour (or choose it), then set the tolerance and edge softness. It
+  works on the colour, not the brightness, so it needs a coloured background
+  such as a green or blue screen; it applies to the media on the area, not to
+  the popup
 - **Zoom** — mouse wheel, two-finger pinch, or the −/+ buttons in the 3D view;
   dragging slows down to match the zoom
 - **Scene list bar** — jump directly to any scene
@@ -116,6 +123,10 @@ the editor also has `points`, the corners of its area.
   "mediaLoop": false,                // default true; "end" on the area needs false
   "mediaAutoplay": false,            // default true
   "mediaSound": "smart",             // "smart" (default) | "on" | "off"
+  "mediaKey": true,                  // chroma key: hide a colour of the area's media; default false
+  "mediaKeyColor": "#00ff00",        // the colour to hide (default green)
+  "mediaKeyTolerance": 0.75,         // how far from it is hidden; 1 reaches as far as grey (default 0.75)
+  "mediaKeySoftness": 0.15,          // width of the soft edge beyond that, same scale (default 0.15)
   "hidden": false,                   // true: not shown until a "show" action
   "actions": {
     "click": { "do": "toggleMedia" },

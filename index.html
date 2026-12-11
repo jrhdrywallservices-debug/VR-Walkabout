@@ -106,6 +106,27 @@
             <div class="row">
               <button type="button" id="hotspot-rotate">⟳ Rotate media 90°</button>
             </div>
+            <div data-for="media">
+              <label class="check">
+                <input name="mediaKey" type="checkbox" /> Chroma key — hide a background colour
+              </label>
+              <div data-for="key">
+                <canvas id="hotspot-key-preview" title="Click the colour to hide"></canvas>
+                <p class="hint">
+                  Click the background in this preview to pick its colour, or
+                  choose the colour below.
+                </p>
+                <label>Key colour
+                  <input name="mediaKeyColor" type="color" value="#00ff00" />
+                </label>
+                <label>Tolerance — how far from the key colour is hidden
+                  <input name="mediaKeyTolerance" type="range" min="0.1" max="1.5" step="0.01" value="0.75" />
+                </label>
+                <label>Edge softness
+                  <input name="mediaKeySoftness" type="range" min="0" max="0.6" step="0.01" value="0.15" />
+                </label>
+              </div>
+            </div>
             <label>Outline in the viewer
               <select name="outline">
                 <option value="hover">When pointed at</option>

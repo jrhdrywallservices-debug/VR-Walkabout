@@ -5,6 +5,7 @@ import { state, getScene } from './state.js';
 import { yawPitchToPosition } from './util.js';
 import { resolveSrc } from './media.js';
 import { isRegion } from './region.js';
+import { keyOf } from './chromakey.js';
 
 let handlers = { onHotspotEvent: () => {}, onSceneChanged: () => {} };
 const hotspotEls = new Map(); // hotspot id → entity, for the hotspots currently shown
@@ -93,6 +94,7 @@ function showVideoPano(src) {
 function addHotspot(hotspot) {
   const el = document.createElement('a-entity');
   const region = isRegion(hotspot);
+  const key = keyOf(hotspot);
   // Regions are built around the world origin, where the panorama sphere is centred.
   const pos = region ? { x: 0, y: 0, z: 0 } : yawPitchToPosition(hotspot.yaw, hotspot.pitch);
   el.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
@@ -107,6 +109,10 @@ function addHotspot(hotspot) {
     mediaLoop: hotspot.mediaLoop !== false,
     mediaAutoplay: hotspot.mediaAutoplay !== false,
     mediaSound: hotspot.mediaSound || 'smart',
+    mediaKey: !!hotspot.mediaKey,
+    mediaKeyColor: key.color,
+    mediaKeyTolerance: key.tolerance,
+    mediaKeySoftness: key.softness,
     outline: hotspot.outline || 'hover',
     showLabel: !!hotspot.showLabel,
   });

@@ -1,10 +1,12 @@
 // A-Frame component rendering a clickable hotspot.
 // - Point hotspots: a coloured disc with an icon and a label, facing the camera.
 // - Region hotspots: a surface fixed to the panorama (see region.js) that can
-//   show an image or video, with an outline that appears on hover.
+//   show an image or video, with an outline that appears on hover. A chroma
+//   key can leave one colour of the media out (see chromakey.js).
 
 import { CAMERA_HEIGHT } from '../util.js';
 import { anglesToDir, centroid, dirToAngles, mediaQuad, outline, quadSurface } from '../region.js';
+import { KEY_DEFAULTS, keyMaterial } from '../chromakey.js';
 import { sound, soundUnlocked } from '../sound.js';
 
 const COLORS = {
@@ -36,6 +38,10 @@ AFRAME.registerComponent('hotspot', {
     mediaLoop: { default: true },
     mediaAutoplay: { default: true },
     mediaSound: { default: 'smart', oneOf: ['smart', 'on', 'off'] },
+    mediaKey: { default: false },
+    mediaKeyColor: { type: 'color', default: KEY_DEFAULTS.color },
+    mediaKeyTolerance: { default: KEY_DEFAULTS.tolerance },
+    mediaKeySoftness: { default: KEY_DEFAULTS.softness },
     outline: { default: 'hover', oneOf: ['hover', 'always', 'never'] },
     showLabel: { default: false },
   },
@@ -129,6 +135,13 @@ AFRAME.registerComponent('hotspot', {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
+    if (hasMedia && this.data.mediaKey) {
+      keyMaterial(fillMaterial, {
+        color: this.data.mediaKeyColor,
+        tolerance: this.data.mediaKeyTolerance,
+        softness: this.data.mediaKeySoftness,
+      });
+    }
     const fill = new THREE.Mesh(
       hasMedia ? this.mediaGeometry(points) : this.areaGeometry(points),
       fillMaterial

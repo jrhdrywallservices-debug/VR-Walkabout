@@ -330,10 +330,29 @@ button.link {
   color: var(--accent);
 }
 
-/* Fields that only apply to regions or to video media */
+/* Fields that only apply to regions, to media, to video or to a chroma key */
 #hotspot-form[data-shape='marker'] [data-for='region'],
-#hotspot-form:not([data-media='video']) [data-for='video'] {
+#hotspot-form[data-media='none'] [data-for='media'],
+#hotspot-form:not([data-media='video']) [data-for='video'],
+#hotspot-form:not([data-key='on']) [data-for='key'] {
   display: none;
+}
+
+#editor-panel #hotspot-form input[type='color'] {
+  display: block;
+  height: 34px;
+  padding: 3px;
+  cursor: pointer;
+}
+
+/* The keyed media on a checkerboard, so what was removed can be seen. */
+#hotspot-key-preview {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  cursor: crosshair;
+  background: repeating-conic-gradient(#3b4252 0% 25%, #232833 0% 50%) 0 0 / 16px 16px;
 }
 
 #hotspot-actions .action {

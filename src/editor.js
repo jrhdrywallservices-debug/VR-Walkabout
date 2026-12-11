@@ -7,6 +7,8 @@ import { refreshHotspots } from './scene.js';
 import { toast } from './ui.js';
 import { addBlob, listMedia, mediaRef, resolveSrc } from './media.js';
 import { isRegion } from './region.js';
+import { KEY_DEFAULTS, keyOf } from './chromakey.js';
+import { drawKeyPreview, keyColorAt } from './keypreview.js';
 import {
   TRIGGERS,
   actionDef,
@@ -70,6 +72,8 @@ export function initEditor(h = {}) {
   el('hotspot-back').addEventListener('click', () => select(null));
   form().addEventListener('submit', (event) => event.preventDefault());
   form().addEventListener('change', onFormChange);
+  form().addEventListener('input', onKeyInput);
+  el('hotspot-key-preview').addEventListener('click', pickKeyColor);
   el('hotspot-media-choose').addEventListener('click', chooseMedia);
   el('hotspot-media-clear').addEventListener('click', () => update((hotspot) => {
     delete hotspot.media;
@@ -222,6 +226,10 @@ function onFormChange(event) {
         mediaLoop: [f.elements.mediaLoop.checked, true],
         mediaAutoplay: [f.elements.mediaAutoplay.checked, true],
         mediaSound: [f.elements.mediaSound.value, 'smart'],
+        mediaKey: [f.elements.mediaKey.checked, false],
+        mediaKeyColor: [f.elements.mediaKeyColor.value, KEY_DEFAULTS.color],
+        mediaKeyTolerance: [Number(f.elements.mediaKeyTolerance.value), KEY_DEFAULTS.tolerance],
+        mediaKeySoftness: [Number(f.elements.mediaKeySoftness.value), KEY_DEFAULTS.softness],
         outline: [f.elements.outline.value, 'hover'],
         showLabel: [f.elements.showLabel.checked, false],
       });
@@ -260,6 +268,32 @@ function chooseMedia() {
       if (item.kind !== 'video') setAction(hotspot, 'end', { do: 'none' });
     }, `“${item.name}” added to the hotspot`),
   });
+}
+
+/* ---------- Chroma key ---------- */
+
+function renderKeyPreview(hotspot, key = keyOf(hotspot)) {
+  if (!isRegion(hotspot) || !hotspot.media || !hotspot.mediaKey) return;
+  drawKeyPreview(el('hotspot-key-preview'), hotspot.media.kind, resolveSrc(hotspot.media.src), key);
+}
+
+// Shows a key that is still being adjusted, before the change is stored.
+function onKeyInput(event) {
+  if (!editor.selected || !event.target.name.startsWith('mediaKey')) return;
+  const value = (name) => form().elements[name].value;
+  renderKeyPreview(editor.selected, {
+    color: value('mediaKeyColor'),
+    tolerance: Number(value('mediaKeyTolerance')),
+    softness: Number(value('mediaKeySoftness')),
+  });
+}
+
+function pickKeyColor(event) {
+  const color = keyColorAt(event.currentTarget, event);
+  if (!color) return;
+  const field = form().elements.mediaKeyColor;
+  field.value = color;
+  onFormChange({ target: field });
 }
 
 function onKeyDown(event) {
@@ -328,6 +362,13 @@ function renderPanel() {
   f.elements.mediaAutoplay.checked = hotspot.mediaAutoplay !== false;
   f.elements.mediaSound.value = hotspot.mediaSound || 'smart';
   f.elements.mediaOpacity.value = hotspot.mediaOpacity ?? 1;
+  const key = keyOf(hotspot);
+  f.dataset.key = hotspot.mediaKey ? 'on' : 'off';
+  f.elements.mediaKey.checked = !!hotspot.mediaKey;
+  f.elements.mediaKeyColor.value = key.color;
+  f.elements.mediaKeyTolerance.value = key.tolerance;
+  f.elements.mediaKeySoftness.value = key.softness;
+  renderKeyPreview(hotspot, key);
   f.elements.outline.value = hotspot.outline || 'hover';
   f.elements.showLabel.checked = !!hotspot.showLabel;
 
