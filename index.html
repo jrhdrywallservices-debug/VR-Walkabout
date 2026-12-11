@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>VR Walkabout</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <a-scene
+      id="scene"
+      cursor="rayOrigin: mouse; fuse: false"
+      raycaster="objects: .clickable"
+      loading-screen="dotsColor: #4cc3ff; backgroundColor: #0b0e14"
+      vr-mode-ui="enabled: true"
+    >
+      <a-assets id="assets" timeout="15000"></a-assets>
+
+      <a-sky id="pano-sky" radius="100" color="#101318"></a-sky>
+      <a-videosphere id="pano-video" radius="100" visible="false"></a-videosphere>
+
+      <a-entity id="hotspot-root"></a-entity>
+
+      <a-entity id="camera-rig">
+        <a-camera id="camera" look-controls="reverseMouseDrag: true; magicWindowTrackingEnabled: true" wasd-controls-enabled="false"></a-camera>
+      </a-entity>
+    </a-scene>
+
+    <!-- 2D overlay UI -->
+    <header id="topbar">
+      <span id="tour-title">VR Walkabout</span>
+      <span id="scene-name"></span>
+      <button id="btn-editor" title="Toggle editor mode (E)">✏️ Edit</button>
+    </header>
+
+    <nav id="scene-list" aria-label="Scenes"></nav>
+
+    <!-- Info hotspot popup -->
+    <div id="popup" class="hidden" role="dialog" aria-modal="true">
+      <div id="popup-card">
+        <button id="popup-close" aria-label="Close">✕</button>
+        <h2 id="popup-title"></h2>
+        <div id="popup-media"></div>
+        <p id="popup-text"></p>
+      </div>
+    </div>
+
+    <!-- Editor panel -->
+    <aside id="editor-panel" class="hidden">
+      <h2>Editor</h2>
+      <p class="hint">Click the panorama to place a hotspot.<br />Click a hotspot to edit it.</p>
+      <form id="hotspot-form" class="hidden">
+        <h3 id="form-heading">Hotspot</h3>
+        <label>Type
+          <select name="type">
+            <option value="nav">Navigation</option>
+            <option value="info">Info</option>
+          </select>
+        </label>
+        <label>Label
+          <input name="label" type="text" placeholder="e.g. Kitchen" />
+        </label>
+        <label data-for="nav">Target scene
+          <select name="target"></select>
+        </label>
+        <label data-for="info">Media type
+          <select name="mediaKind">
+            <option value="none">None</option>
+            <option value="image">Image</option>
+            <option value="video">Video</option>
+          </select>
+        </label>
+        <label data-for="info">Media URL
+          <input name="mediaSrc" type="text" placeholder="media/photo.jpg" />
+        </label>
+        <label data-for="info">Text
+          <textarea name="text" rows="3" placeholder="Description shown in the popup"></textarea>
+        </label>
+        <div class="row">
+          <button type="submit">Save</button>
+          <button type="button" id="btn-reposition">Move</button>
+          <button type="button" id="btn-delete" class="danger">Delete</button>
+        </div>
+      </form>
+      <div class="row">
+        <button id="btn-export">⬇ Export tour.json</button>
+        <button id="btn-reset" class="danger" title="Discard local edits and reload tour.json">Reset</button>
+      </div>
+    </aside>
+
+    <div id="toast" class="hidden"></div>
+  </body>
+</html>

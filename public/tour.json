@@ -1,0 +1,116 @@
+{
+  "title": "VR Walkabout Demo",
+  "start": "lobby",
+  "scenes": [
+    {
+      "id": "lobby",
+      "name": "Lobby",
+      "type": "image",
+      "src": "panos/lobby.jpg",
+      "initialYaw": 0,
+      "hotspots": [
+        {
+          "id": "h-lobby-hall",
+          "type": "nav",
+          "target": "hall",
+          "yaw": 45,
+          "pitch": -4,
+          "label": "Go to Hall"
+        },
+        {
+          "id": "h-lobby-sky",
+          "type": "nav",
+          "target": "skyroom",
+          "yaw": -60,
+          "pitch": 0,
+          "label": "Sky Room (360° video)"
+        },
+        {
+          "id": "h-lobby-art",
+          "type": "info",
+          "yaw": 150,
+          "pitch": 6,
+          "label": "Artwork",
+          "text": "A generated placeholder artwork shown in an image popup.",
+          "media": { "kind": "image", "src": "media/artwork.jpg" }
+        }
+      ]
+    },
+    {
+      "id": "hall",
+      "name": "Hall",
+      "type": "image",
+      "src": "panos/hall.jpg",
+      "initialYaw": 0,
+      "hotspots": [
+        {
+          "id": "h-hall-lobby",
+          "type": "nav",
+          "target": "lobby",
+          "yaw": 180,
+          "pitch": -4,
+          "label": "Back to Lobby"
+        },
+        {
+          "id": "h-hall-studio",
+          "type": "nav",
+          "target": "studio",
+          "yaw": 60,
+          "pitch": -2,
+          "label": "Go to Studio"
+        },
+        {
+          "id": "h-hall-clip",
+          "type": "info",
+          "yaw": -75,
+          "pitch": 8,
+          "label": "Intro video",
+          "text": "A short clip plays right inside the popup.",
+          "media": { "kind": "video", "src": "media/clip.mp4" }
+        }
+      ]
+    },
+    {
+      "id": "studio",
+      "name": "Studio",
+      "type": "image",
+      "src": "panos/studio.jpg",
+      "initialYaw": 0,
+      "hotspots": [
+        {
+          "id": "h-studio-hall",
+          "type": "nav",
+          "target": "hall",
+          "yaw": 180,
+          "pitch": -4,
+          "label": "Back to Hall"
+        },
+        {
+          "id": "h-studio-note",
+          "type": "info",
+          "yaw": -30,
+          "pitch": 10,
+          "label": "About this room",
+          "text": "Info hotspots can also be plain text with no media attached."
+        }
+      ]
+    },
+    {
+      "id": "skyroom",
+      "name": "Sky Room",
+      "type": "video",
+      "src": "panos/skyroom.mp4",
+      "initialYaw": 0,
+      "hotspots": [
+        {
+          "id": "h-sky-lobby",
+          "type": "nav",
+          "target": "lobby",
+          "yaw": 180,
+          "pitch": -8,
+          "label": "Back to Lobby"
+        }
+      ]
+    }
+  ]
+}
