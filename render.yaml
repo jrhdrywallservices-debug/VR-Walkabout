@@ -2,5 +2,7 @@ services:
   - type: web
     name: vr-walkabout
     runtime: static
+    # Deploy every push to the linked branch, whatever the dashboard was set to.
+    autoDeployTrigger: commit
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
