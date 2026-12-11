@@ -265,3 +265,354 @@ body.editor-active a-scene {
 .hidden {
   display: none !important;
 }
+
+/* ---------- Dashboard ---------- */
+#dashboard {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+#dashboard-card {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+#dashboard-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 0;
+}
+
+#dashboard-card h1 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#dash-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#dash-tabs button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.dash-tab {
+  padding: 16px 18px;
+  overflow-y: auto;
+}
+
+.dash-tab h3 {
+  margin: 18px 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.dash-tab .row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  align-items: center;
+}
+
+.dash-tab input[type='text'] {
+  flex: 1;
+  min-width: 160px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.9rem;
+}
+
+#project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#project-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  margin-bottom: 6px;
+}
+
+#project-list li span {
+  flex: 1;
+  font-weight: 600;
+}
+
+#project-list li small {
+  color: var(--muted);
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+#dropzone {
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  padding: 22px;
+  text-align: center;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+#dropzone.drag {
+  border-color: var(--accent);
+  color: var(--text);
+  background: rgba(29, 155, 240, 0.08);
+}
+
+#media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.media-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.media-card img,
+.media-card video {
+  width: 100%;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+}
+
+.media-name {
+  font-size: 0.75rem;
+  margin: 6px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-card .row {
+  display: flex;
+  gap: 4px;
+}
+
+.media-card button {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+}
+
+/* ---------- Panorama builder ---------- */
+#builder {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  pointer-events: none;
+}
+
+#builder-left {
+  pointer-events: auto;
+  width: min(56vw, 880px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--panel);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 14px;
+  overflow-y: auto;
+  backdrop-filter: blur(10px);
+}
+
+#builder-left header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#builder-left h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+#builder-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+#builder-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+#builder-controls input,
+#builder-controls select {
+  width: 86px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+}
+
+#photo-editor-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.6 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #0e1118;
+}
+
+#photo-editor-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#photo-overlay {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#photo-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 0 24px;
+  pointer-events: none;
+}
+
+#builder-preview-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+#builder-preview-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#builder-walls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wall-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.wall-chip.has-photo:not(.active) {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
+#builder-left .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+#builder-left .row input {
+  flex: 1;
+  min-width: 140px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.85rem;
+}
+
+#builder-left .hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+#builder-right {
+  flex: 1;
+  position: relative;
+}
+
+#builder-live-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+body.builder-active #topbar,
+body.builder-active #scene-list,
+body.builder-active #editor-panel {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  #builder {
+    flex-direction: column;
+  }
+  #builder-left {
+    width: auto;
+    max-height: 62vh;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}

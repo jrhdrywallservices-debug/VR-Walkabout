@@ -5,6 +5,9 @@ import { state, loadTour } from './state.js';
 import { initSceneManager, loadScene } from './scene.js';
 import * as ui from './ui.js';
 import { initEditor, editor, selectHotspot } from './editor.js';
+import { initMedia } from './media.js';
+import { initDashboard } from './dashboard.js';
+import { initBuilder, openBuilder } from './panobuilder.js';
 
 function onHotspotClick(hotspot) {
   if (editor.active) {
@@ -18,7 +21,15 @@ function onHotspotClick(hotspot) {
   }
 }
 
+function reloadTour() {
+  const start = state.tour.start && state.tour.scenes.some((s) => s.id === state.tour.start)
+    ? state.tour.start
+    : state.tour.scenes[0]?.id;
+  if (start) loadScene(start, { instant: true });
+}
+
 async function start() {
+  await initMedia();
   const tour = await loadTour();
 
   initSceneManager({
@@ -28,6 +39,8 @@ async function start() {
   ui.initUI({ onSelectScene: (id) => loadScene(id) });
   ui.buildSceneList();
   initEditor();
+  initDashboard({ onTourReplaced: reloadTour, onOpenBuilder: openBuilder });
+  initBuilder();
 
   await loadScene(tour.start || tour.scenes[0].id, { instant: true });
 

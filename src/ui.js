@@ -1,6 +1,7 @@
 // 2D overlay UI: scene list bar, info popup (image/video), toasts.
 
 import { state } from './state.js';
+import { resolveSrc } from './media.js';
 
 let onSelectScene = () => {};
 
@@ -47,16 +48,17 @@ export function openPopup(hotspot) {
   mediaBox.innerHTML = '';
   const media = hotspot.media;
   if (media && media.src) {
+    const src = resolveSrc(media.src);
     if (media.kind === 'video') {
       const video = document.createElement('video');
-      video.src = media.src;
+      video.src = src;
       video.controls = true;
       video.autoplay = true;
       video.playsInline = true;
       mediaBox.appendChild(video);
     } else if (media.kind === 'image') {
       const img = document.createElement('img');
-      img.src = media.src;
+      img.src = src;
       img.alt = hotspot.label || '';
       mediaBox.appendChild(img);
     }

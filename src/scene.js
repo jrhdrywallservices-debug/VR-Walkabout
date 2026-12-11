@@ -3,6 +3,7 @@
 
 import { state, getScene } from './state.js';
 import { yawPitchToPosition } from './util.js';
+import { resolveSrc } from './media.js';
 
 let handlers = { onHotspotClick: () => {}, onSceneChanged: () => {} };
 let fadeEl;
@@ -50,8 +51,9 @@ function ensureVideoEl() {
 }
 
 async function showImagePano(src) {
+  const resolved = resolveSrc(src);
   try {
-    await preloadImage(src);
+    await preloadImage(resolved);
   } catch {
     console.warn('Panorama failed to load:', src);
   }
@@ -60,12 +62,15 @@ async function showImagePano(src) {
   const s = sky();
   s.setAttribute('visible', true);
   s.setAttribute('color', '#ffffff');
-  s.setAttribute('src', src);
+  s.setAttribute('src', resolved);
 }
 
 function showVideoPano(src) {
   const v = ensureVideoEl();
-  if (!v.src.endsWith(src)) v.src = src;
+  if (v.dataset.srcRef !== src) {
+    v.src = resolveSrc(src);
+    v.dataset.srcRef = src;
+  }
   sky().setAttribute('visible', false);
   const vs = videoSphere();
   vs.setAttribute('src', '#pano-video-src');

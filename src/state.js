@@ -27,6 +27,32 @@ export async function loadTour() {
   return base;
 }
 
+export async function loadBaseTour() {
+  const res = await fetch('tour.json');
+  state.tour = await res.json();
+  clearDraft();
+  state.loadedFromDraft = false;
+  return state.tour;
+}
+
+export function setTour(tour) {
+  state.tour = tour;
+  saveDraft();
+}
+
+// All "media:<id>" references used by a tour (scene panoramas + hotspot media).
+export function collectMediaIds(tour) {
+  const ids = new Set();
+  const take = (src) => {
+    if (typeof src === 'string' && src.startsWith('media:')) ids.add(src.slice(6));
+  };
+  for (const scene of tour.scenes || []) {
+    take(scene.src);
+    for (const h of scene.hotspots || []) take(h.media?.src);
+  }
+  return [...ids];
+}
+
 export function getScene(id) {
   return state.tour?.scenes.find((s) => s.id === id) || null;
 }

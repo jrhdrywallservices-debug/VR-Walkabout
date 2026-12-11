@@ -26,7 +26,7 @@ function refreshRaycaster() {
 export function initEditor() {
   document.getElementById('btn-editor').addEventListener('click', toggleEditor);
   window.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'e' && !isTyping(e)) toggleEditor();
+    if (e.key.toLowerCase() === 'e' && !isTyping(e) && !overlayOpen()) toggleEditor();
   });
 
   for (const id of ['pano-sky', 'pano-video']) {
@@ -51,6 +51,13 @@ export function initEditor() {
 
 function isTyping(e) {
   return ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+}
+
+function overlayOpen() {
+  return (
+    !document.getElementById('dashboard').classList.contains('hidden') ||
+    !document.getElementById('builder').classList.contains('hidden')
+  );
 }
 
 export function toggleEditor() {
