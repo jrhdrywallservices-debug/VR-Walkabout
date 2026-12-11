@@ -2,9 +2,10 @@ import 'aframe';
 import './components/hotspot.js';
 
 import { state, loadTour } from './state.js';
-import { hotspotMedia, initSceneManager, loadScene, refreshHotspots, setHotspotVisible } from './scene.js';
+import { initSceneManager, loadScene, refreshHotspots } from './scene.js';
 import * as ui from './ui.js';
-import { getAction, safeUrl } from './actions.js';
+import { getAction } from './actions.js';
+import { runAction } from './runaction.js';
 import { initEditor, refreshEditorScene, showEditorStage } from './editor.js';
 import { initMedia } from './media.js';
 import { initDashboard, openDashboard } from './dashboard.js';
@@ -18,7 +19,7 @@ function onHotspotEvent(hotspot, trigger) {
   // Only a click may act while the 2D editor is in front of the 3D view;
   // otherwise a video ending in the background would e.g. switch panorama.
   if (trigger !== 'click' && !isPreviewing()) return;
-  runAction(hotspot, getAction(hotspot, trigger));
+  runAction(hotspot, getAction(hotspot, trigger), onHotspotEvent);
 }
 
 // Entering or leaving the 3D viewer: it always starts from the tour's initial
@@ -32,48 +33,6 @@ function setPreviewing(previewing) {
   sound.enabled = previewing;
   resetZoom();
   if (previewing) refreshHotspots();
-}
-
-function runAction(hotspot, action) {
-  const targetId = action.hotspot || hotspot.id;
-  switch (action.do) {
-    case 'popup':
-      ui.openPopup(hotspot, { onEnded: () => onHotspotEvent(hotspot, 'end') });
-      break;
-    case 'nav':
-      ui.closePopup();
-      loadScene(action.target);
-      break;
-    case 'link':
-      openLink(action.url);
-      break;
-    case 'toggleMedia':
-      hotspotMedia(targetId)?.toggleMedia();
-      break;
-    case 'restartMedia':
-      hotspotMedia(targetId)?.restartMedia();
-      break;
-    case 'show':
-      setHotspotVisible(targetId, true);
-      break;
-    case 'hide':
-      setHotspotVisible(targetId, false);
-      break;
-    case 'closePopup':
-      ui.closePopup();
-      break;
-  }
-}
-
-function openLink(url) {
-  const href = safeUrl(url);
-  if (!href) {
-    ui.toast('This hotspot has no valid web link');
-    return;
-  }
-  const opened = window.open(href, '_blank');
-  if (opened) opened.opener = null;
-  else ui.toast('The browser blocked the link');
 }
 
 function reloadTour() {

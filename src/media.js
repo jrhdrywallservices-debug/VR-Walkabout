@@ -30,6 +30,11 @@ export function resolveSrc(src) {
   return src;
 }
 
+// The standalone player carries its media in the page instead of IndexedDB.
+export function addEmbedded(id, blob) {
+  urls.set(id, URL.createObjectURL(blob));
+}
+
 export async function addBlob(name, blob, { id } = {}) {
   const kind = blob.type.startsWith('video') ? 'video' : 'image';
   const m = { id: id || uid('m'), name, type: blob.type, kind, blob, created: Date.now() };

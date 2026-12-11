@@ -142,7 +142,7 @@ button.danger {
   backdrop-filter: blur(8px);
 }
 
-body:not([data-stage='gallery']) #scene-list {
+body:not([data-stage='gallery']):not(.player) #scene-list {
   display: none;
 }
 

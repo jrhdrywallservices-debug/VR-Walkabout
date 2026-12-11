@@ -35,7 +35,8 @@ A demo tour with generated placeholder panoramas is included — just run the de
 - **Scene list bar** — jump directly to any scene
 - **Dashboard** (`☰ Dashboard`):
   - **Projects** — save/load named projects (stored in IndexedDB), start a new
-    project, export a single `.vrwalk.json` file with embedded media, import it back
+    project, export a single `.vrwalk.json` file with embedded media, import it back;
+    **Export player** downloads the project as one self-contained HTML file (see below)
   - **Media** — drag-drop or browse to import images/videos; stored persistently
     in the browser, referenced from the tour as `media:<id>`; one click adds any
     imported panorama as a scene (`➕ Scene`), `🔗 Ref` copies the reference for
@@ -136,6 +137,19 @@ and edit `public/tour.json` (or place hotspots in the editor and export). Altern
 import everything through the dashboard's Media tab — `src` fields may be regular URLs or
 `media:<id>` references to imported media.
 
+## Standalone player
+
+**Projects → ▶ Export player** downloads `<project name>.html`: the 3D viewer
+without the editor, with the tour and all of its panoramas, images and videos
+inside the file. It plays by opening it in a browser, from disk or from any web
+host, and needs nothing else from this app. Media that cannot be read (for
+example a link to another site that does not allow it) stays a link and is
+reported after the export. Hotspot labels use A-Frame's font, which is loaded
+from the web.
+
+The viewer is `src/player.js` in the page `src/player.html`; `vite.config.js`
+bundles the two into `player.html`, which the export fills in.
+
 ## Project layout
 
 ```
@@ -148,6 +162,7 @@ src/
   state.js                 tour loading, drafts, export
   scene.js                 panorama switching, hotspot spawning, transitions
   actions.js               hotspot triggers and actions (stored form, options)
+  runaction.js             carries out a hotspot action in the 3D view
   sound.js                 when hotspot videos may be heard
   zoom.js                  3D view zoom (wheel, pinch, buttons)
   ui.js                    scene list, popups, toasts
@@ -157,6 +172,7 @@ src/
   panovideo.js             offline 360° MP4 export (every frame + audio)
   db.js                    IndexedDB wrapper (media, projects)
   media.js                 media library + media: URL resolution
+  player.js, player.html   standalone player (viewer only, project embedded)
   components/hotspot.js    A-Frame hotspot component
 scripts/
   generate_assets.py       regenerates the placeholder demo assets (needs Pillow)
@@ -164,6 +180,7 @@ scripts/
   dashboard_test.mjs       headless dashboard/media/projects/builder test
   hotspot_actions_test.mjs headless hotspot actions/sound/zoom test (needs ffmpeg)
   video_export_test.mjs    headless 360° video export test (needs ffmpeg/ffprobe)
+  player_export_test.mjs   headless standalone player export test
 ```
 
 ## Smoke test
@@ -174,4 +191,5 @@ node scripts/smoke_test.mjs
 node scripts/dashboard_test.mjs
 node scripts/hotspot_actions_test.mjs
 node scripts/video_export_test.mjs
+node scripts/player_export_test.mjs
 ```

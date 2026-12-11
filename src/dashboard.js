@@ -38,6 +38,7 @@ export function initDashboard(h) {
   el('btn-save-project').addEventListener('click', saveProject);
   el('btn-new-project').addEventListener('click', newProject);
   el('btn-export-project').addEventListener('click', exportProject);
+  el('btn-export-player').addEventListener('click', exportPlayer);
   el('btn-import-project').addEventListener('click', () => el('import-project-file').click());
   el('import-project-file').addEventListener('change', async (e) => {
     if (e.target.files[0]) await importProject(e.target.files[0]);
@@ -172,6 +173,17 @@ function blobToDataUrl(blob) {
   });
 }
 
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const fileName = (name) => name.replace(/[^\w-]+/g, '_');
+
 async function exportProject() {
   const name = el('project-name').value.trim() || 'project';
   const ids = collectMediaIds(state.tour);
@@ -187,13 +199,82 @@ async function exportProject() {
     media: mediaItems,
   };
   const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${name.replace(/[^\w-]+/g, '_')}.vrwalk.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  download(blob, `${fileName(name)}.vrwalk.json`);
   toast('Project exported with embedded media');
+}
+
+const PLAYER_DATA_MARK = '<!--player-data-->';
+
+// The image or video behind a `src`, from the library or fetched from its URL.
+async function sourceBlob(src) {
+  if (src.startsWith('media:')) {
+    return media.listMedia().find((m) => m.id === src.slice(6))?.blob || null;
+  }
+  try {
+    const res = await fetch(src);
+    const blob = res.ok ? await res.blob() : null;
+    return blob && /^(image|video)\//.test(blob.type) ? blob : null;
+  } catch {
+    return null;
+  }
+}
+
+// Downloads the project as one HTML file: the viewer (player.html) with the
+// tour and all of its media written into the page, read back by player.js.
+async function exportPlayer() {
+  const name = el('project-name').value.trim() || 'project';
+  toast('Building the player…');
+  let page;
+  try {
+    const res = await fetch('player.html');
+    if (!res.ok) throw new Error(`player.html: ${res.status}`);
+    page = await res.text();
+  } catch (error) {
+    console.error(error);
+    toast('Could not load the player');
+    return;
+  }
+  const mark = page.lastIndexOf(PLAYER_DATA_MARK);
+
+  // Every source becomes `media:<n>`, the n-th file embedded in the page.
+  const tour = JSON.parse(JSON.stringify(state.tour));
+  const items = [];
+  for (const scene of tour.scenes || []) {
+    items.push(scene, ...(scene.hotspots || []).map((h) => h.media));
+  }
+  const blobs = [];
+  const refs = new Map(); // original src → src in the player
+  let missing = 0;
+  for (const item of items) {
+    if (!item?.src) continue;
+    if (!refs.has(item.src)) {
+      const blob = await sourceBlob(item.src);
+      // A source that cannot be read stays a link, which only works online.
+      refs.set(item.src, blob ? `media:${blobs.push(blob) - 1}` : item.src);
+      if (!blob) missing++;
+    }
+    item.src = refs.get(item.src);
+  }
+
+  const project = { name, tour, media: blobs.map((blob) => blob.type) };
+  const parts = [
+    page.slice(0, mark),
+    '<script id="player-project" type="application/json">',
+    JSON.stringify(project).replace(/</g, '\\u003c'), // no "</script>" inside the tag
+    '</script>',
+  ];
+  for (const [index, blob] of blobs.entries()) {
+    const dataUrl = await blobToDataUrl(blob);
+    parts.push(
+      `<script id="player-media-${index}" type="text/plain">`,
+      dataUrl.slice(dataUrl.indexOf(',') + 1),
+      '</script>'
+    );
+  }
+  parts.push(page.slice(mark + PLAYER_DATA_MARK.length));
+
+  download(new Blob(parts, { type: 'text/html' }), `${fileName(name)}.html`);
+  toast(missing ? `Player exported — ${missing} media file(s) could not be included` : 'Player exported');
 }
 
 async function importProject(file) {

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <title>VR Walkabout</title>
+    <style>/*player-css*/</style>
+    <script type="module">/*player-js*/</script>
+  </head>
+  <body class="player preview-mode">
+    <a-scene
+      id="scene"
+      cursor="rayOrigin: mouse; fuse: false"
+      raycaster="objects: .clickable"
+      loading-screen="dotsColor: #4cc3ff; backgroundColor: #0b0e14"
+      vr-mode-ui="enabled: true"
+    >
+      <a-assets id="assets" timeout="15000"></a-assets>
+
+      <!-- Turned so the centre of the panorama image is straight ahead (yaw 0). -->
+      <a-sky id="pano-sky" radius="100" color="#101318" rotation="0 -90 0"></a-sky>
+      <a-videosphere id="pano-video" radius="100" visible="false" rotation="0 -90 0"></a-videosphere>
+
+      <a-entity id="hotspot-root"></a-entity>
+
+      <a-entity id="camera-rig">
+        <a-camera id="camera" look-controls="reverseMouseDrag: true; magicWindowTrackingEnabled: true" wasd-controls-enabled="false"></a-camera>
+      </a-entity>
+    </a-scene>
+
+    <header id="topbar">
+      <span id="tour-title"></span>
+      <span id="scene-name"></span>
+    </header>
+
+    <nav id="scene-list" aria-label="Scenes"></nav>
+
+    <div id="zoom-controls" role="group" aria-label="Zoom">
+      <button id="zoom-out" aria-label="Zoom out">−</button>
+      <button id="zoom-reset" title="Reset zoom">100%</button>
+      <button id="zoom-in" aria-label="Zoom in">+</button>
+    </div>
+
+    <div id="popup" class="hidden" role="dialog" aria-modal="true">
+      <div id="popup-card">
+        <button id="popup-close" aria-label="Close">✕</button>
+        <h2 id="popup-title"></h2>
+        <div id="popup-media"></div>
+        <p id="popup-text"></p>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+
+    <!-- The export puts the project and its media here. -->
+    <!--player-data-->
+  </body>
+</html>
