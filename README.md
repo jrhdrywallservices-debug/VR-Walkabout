@@ -52,6 +52,11 @@ A demo tour with generated placeholder panoramas is included — just run the de
   - the right side is the live A-Frame view, textured in real time from the
     composite — drag to look around while editing
   - save the result to the media library and/or add it directly as a scene
+  - **Edit panorama POV location** selects every placement corner at once:
+    drag the panorama (or a corner) to move the viewpoint across the room.
+    Corners below the horizon are taken to be on the floor and wall tops to
+    stand above their bottom corners; the POV keeps its height and stops a
+    foot from any wall that has media
 - **Editor mode** — press `E` or click **✏️ Edit**:
   - click the panorama to place a hotspot
   - click a hotspot to edit its type, label, target scene, media, and text

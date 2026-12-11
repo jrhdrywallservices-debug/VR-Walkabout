@@ -1,7 +1,7 @@
 // Standalone player: the 3D viewer on its own, playing the project that the
 // export wrote into the page (see exportPlayer in dashboard.js).
 
-import 'aframe';
+import './aframe.js';
 import './components/hotspot.js';
 import './style.css';
 

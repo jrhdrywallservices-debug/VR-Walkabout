@@ -31,14 +31,18 @@ const WALL_NAMES = { front: 'Front', right: 'Right', back: 'Back', left: 'Left',
 const isPlanar = (wall) => wall === 'floor' || wall === 'ceiling';
 const HANDLE_COLOR = '#4cc3ff';
 const PANO_HANDLE_COLOR = '#ff5a8a';
+const SELECTED_HANDLE_COLOR = '#ffd166';
 const SNAP_SCREEN_PX = 18;
+const POV_WALL_GAP = METERS_PER_FOOT; // how close the POV may come to a wall
+const POV_MIN_PITCH = 5; // degrees from the horizon; nearer, a small drag moves the POV very far
 
 // layer per wall:
 // {
 //   img (CanvasImageSource: image or video), name, width, height, distance,
 //   quad: [{x,y} x4 photo px TL,TR,BR,BL]        — isolates the wall in the photo
 //   sphereQuad: [{yaw,pitch} x4 TL,TR,BR,BL]     — placement on the sphere,
-//     draggable in the equirect view
+//     draggable in the equirect view; a POV move adds `depth`, the corner's
+//     distance from the POV
 // }
 let layers = {};
 let selectedWall = 'front';
@@ -53,6 +57,8 @@ let dragging = null; // photo-editor corner index
 let draggingPano = null; // equirect placement corner index
 let movingPanoCorners = [];
 let movingPanoSurface = null;
+let povMode = false; // every corner is selected and a drag moves the POV
+let movingPov = null; // the POV drag: grabbed room point, all corners, wall limits
 let rafPending = false;
 let videoRenderTimer = null;
 let saving = false;
@@ -248,7 +254,12 @@ function texTri(ctx, img, p0, p1, p2, t0, t1, t2) {
 // Bilinear interpolation of the corner view-directions: walls whose corners
 // are snapped together share identical edges, so they connect seamlessly.
 function sphereGrid(layer) {
-  const [tl, tr, br, bl] = layer.sphereQuad.map((c) => dirFromYawPitch(c.yaw, c.pitch));
+  // Corners that know their distance are interpolated as points of the wall,
+  // which keeps its perspective when it is seen from the side.
+  const scaled = layer.sphereQuad.every((c) => c.depth);
+  const [tl, tr, br, bl] = layer.sphereQuad.map((c) =>
+    dirFromYawPitch(c.yaw, c.pitch).map((value) => value * (scaled ? c.depth : 1))
+  );
   const pts = [];
   for (let j = 0; j <= SUBDIV; j++) {
     const v = j / SUBDIV;
@@ -538,7 +549,7 @@ function renderGraticule() {
 
   for (const wall of SURFACES) {
     const layer = layers[wall];
-    if (wall === selectedWall || !layer?.img) continue;
+    if (povMode || wall === selectedWall || !layer?.img) continue;
     const edge = surfaceEdge(wall, layer);
     if (!edge) continue;
     ctx.fillStyle = 'rgba(5, 8, 14, 0.56)';
@@ -552,8 +563,9 @@ function renderGraticule() {
   for (const wall of SURFACES) {
     const layer = layers[wall];
     if (!layer || (wall !== selectedWall && !layer.img)) continue;
-    ctx.strokeStyle = wall === selectedWall ? HANDLE_COLOR : 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = wall === selectedWall ? 3 : 2;
+    const bright = povMode || wall === selectedWall;
+    ctx.strokeStyle = bright ? HANDLE_COLOR : 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = bright ? 3 : 2;
     const edge = surfaceEdge(wall, layer);
     if (!edge) continue;
     for (const off of [-W, 0, W]) {
@@ -562,23 +574,25 @@ function renderGraticule() {
     }
   }
 
-  // Placement handles for the selected wall.
-  const layer = layers[selectedWall];
-  if (!layer) return;
-  layer.sphereQuad.forEach((c, i) => {
-    const [x, y] = dirToXY(dirFromYawPitch(c.yaw, c.pitch));
-    for (const off of [-W, 0, W]) {
-      const hx = x + off;
-      if (hx < -20 || hx > W + 20) continue;
-      ctx.beginPath();
-      ctx.arc(hx, y, 13, 0, Math.PI * 2);
-      ctx.fillStyle = draggingPano === i ? '#ffd166' : PANO_HANDLE_COLOR;
-      ctx.fill();
-      ctx.strokeStyle = '#0b0e14';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
-  });
+  // Placement handles: the selected wall's, or every surface's in POV mode.
+  for (const wall of SURFACES) {
+    const layer = layers[wall];
+    if (!layer || (wall !== selectedWall && !(povMode && layer.img))) continue;
+    layer.sphereQuad.forEach((c, i) => {
+      const [x, y] = dirToXY(dirFromYawPitch(c.yaw, c.pitch));
+      for (const off of [-W, 0, W]) {
+        const hx = x + off;
+        if (hx < -20 || hx > W + 20) continue;
+        ctx.beginPath();
+        ctx.arc(hx, y, 13, 0, Math.PI * 2);
+        ctx.fillStyle = povMode || draggingPano === i ? SELECTED_HANDLE_COLOR : PANO_HANDLE_COLOR;
+        ctx.fill();
+        ctx.strokeStyle = '#0b0e14';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+    });
+  }
 }
 
 /* ------------- Photo editor ------------- */
@@ -975,8 +989,11 @@ function snapPanoCorner(x, y) {
 
 function onPanoPointerDown(evt) {
   const [x, y] = pointerToPanoCanvas(evt);
-  const idx = hitPanoCorner(x, y);
-  if (idx >= 0) {
+  const idx = povMode ? -1 : hitPanoCorner(x, y);
+  if (povMode) {
+    movingPov = startPovMove(x, y);
+    el('builder-overlay').style.cursor = 'grabbing';
+  } else if (idx >= 0) {
     draggingPano = idx;
     movingPanoCorners = evt.shiftKey
       ? [{ wall: selectedWall, index: idx }]
@@ -995,6 +1012,10 @@ function onPanoPointerMove(evt) {
   const layer = layers[selectedWall];
   if (!layer) return;
   const [x, y] = pointerToPanoCanvas(evt);
+  if (povMode) {
+    if (movingPov) movePov(x, y);
+    return;
+  }
   if (draggingPano === null && !movingPanoSurface) {
     el('builder-overlay').style.cursor = hitPanoCorner(x, y) < 0 && hitPanoSurface(x, y, layer) ? 'grab' : 'crosshair';
     return;
@@ -1027,16 +1048,159 @@ function onPanoPointerMove(evt) {
 }
 
 function onPanoPointerUp(evt) {
-  if (draggingPano === null && !movingPanoSurface) return;
-  el('builder-overlay').style.cursor = movingPanoSurface ? 'grab' : 'crosshair';
+  if (draggingPano === null && !movingPanoSurface && !movingPov) return;
+  el('builder-overlay').style.cursor = povMode ? 'move' : movingPanoSurface ? 'grab' : 'crosshair';
   draggingPano = null;
   movingPanoCorners = [];
   movingPanoSurface = null;
+  movingPov = null;
   try {
     el('builder-overlay').releasePointerCapture(evt.pointerId);
   } catch {
     /* already released */
   }
+  requestRender();
+}
+
+/* ------------- POV location ------------- */
+
+const dirToYawPitch = (d) => ({
+  yaw: Math.atan2(-d[0], -d[2]) / DEG,
+  pitch: Math.asin(Math.max(-1, Math.min(1, d[1] / (Math.hypot(d[0], d[1], d[2]) || 1)))) / DEG,
+});
+
+// Distance along `dir` to a horizontal plane `relY` above the POV, if it is hit.
+function planeDistance(dir, relY) {
+  const t = relY / dir[1];
+  return t > 0 && Number.isFinite(t) ? t : null;
+}
+
+// Every placement corner as a point of the room, relative to the POV. The
+// floor anchors the room: a corner below the horizon lies on it, the top of a
+// wall stands above its bottom corner, the ceiling is at its entered height.
+function roomCorners() {
+  const corners = [];
+  for (const [wall, layer] of Object.entries(layers)) {
+    const dirs = layer.sphereQuad.map((c) => dirFromYawPitch(c.yaw, c.pitch));
+    dirs.forEach((dir, index) => {
+      // `rank`: how well the distance is known, for corners that share a spot.
+      let depth = layer.sphereQuad[index].depth;
+      let rank = 4;
+      if (!depth && wall === 'ceiling') {
+        depth = planeDistance(dir, layer.distance - CAMERA_HEIGHT);
+        rank = 1;
+      } else if (!depth) {
+        const foot = isPlanar(wall) || index > 1 ? dir : dirs[3 - index];
+        const floor = planeDistance(foot, -CAMERA_HEIGHT);
+        depth = floor && (floor * Math.hypot(foot[0], foot[2])) / Math.hypot(dir[0], dir[2]);
+        rank = foot === dir ? 3 : 2;
+      }
+      if (!depth) {
+        depth = layer.distance;
+        rank = 0;
+      }
+      corners.push({ wall, index, dir, depth, rank });
+    });
+  }
+  // Welded corners are one point of the room, so they stay welded.
+  for (const corner of corners) {
+    for (const other of corners) {
+      const together = corner.dir[0] * other.dir[0] + corner.dir[1] * other.dir[1] + corner.dir[2] * other.dir[2];
+      if (other.rank > corner.rank && together > 1 - 1e-6) {
+        corner.depth = other.depth;
+        corner.rank = other.rank;
+      }
+    }
+  }
+  for (const corner of corners) corner.point = corner.dir.map((value) => value * corner.depth);
+  return corners;
+}
+
+// The foot of every wall with media, as a line the POV has to stay in front of.
+function povLimits(corners) {
+  const limits = [];
+  for (const wall of SURFACES) {
+    if (isPlanar(wall) || !layers[wall]?.img) continue;
+    const [, , right, left] = corners.filter((corner) => corner.wall === wall).map((corner) => corner.point);
+    let nx = right[2] - left[2];
+    let nz = left[0] - right[0];
+    const length = Math.hypot(nx, nz);
+    if (length < 1e-6) continue;
+    nx /= length;
+    nz /= length;
+    let gap = -(nx * left[0] + nz * left[2]); // from the POV to the wall
+    if (gap < 0) {
+      nx = -nx;
+      nz = -nz;
+      gap = -gap;
+    }
+    limits.push({ nx, nz, gap, min: Math.min(gap, POV_WALL_GAP) });
+  }
+  return limits;
+}
+
+function startPovMove(x, y) {
+  const corners = roomCorners();
+  const rect = el('builder-overlay').getBoundingClientRect();
+  const reach = 15 * (W / rect.width);
+  const handle = corners.find(({ wall, dir }) => {
+    if (!layers[wall].img && wall !== selectedWall) return false;
+    const [cx, cy] = dirToXY(dir);
+    return Math.hypot(wrapDx(x, cx), y - cy) <= reach;
+  });
+  let grab = handle?.point;
+  if (!grab || Math.abs(handle.dir[1]) < Math.sin(POV_MIN_PITCH * DEG)) {
+    // Not on a corner: the floor under the pointer, or the ceiling above it.
+    const angle = xyToYawPitch(x, y);
+    const up = angle.pitch > 0;
+    const dir = dirFromYawPitch(
+      angle.yaw,
+      up ? Math.max(angle.pitch, POV_MIN_PITCH) : Math.min(angle.pitch, -POV_MIN_PITCH)
+    );
+    const ceiling = layers.ceiling?.distance > CAMERA_HEIGHT ? layers.ceiling.distance : CAMERA_HEIGHT * 2;
+    const relY = up ? ceiling - CAMERA_HEIGHT : -CAMERA_HEIGHT;
+    grab = dir.map((value) => (value * relY) / dir[1]);
+  }
+  return { grab, corners, limits: povLimits(corners) };
+}
+
+// Moves the POV across the room, at the same height, to where the grabbed
+// point is seen under the pointer; every corner is then seen from there.
+function movePov(x, y) {
+  const { grab, corners, limits } = movingPov;
+  const angle = xyToYawPitch(x, y);
+  const pitch = grab[1] > 0 ? Math.max(angle.pitch, POV_MIN_PITCH) : Math.min(angle.pitch, -POV_MIN_PITCH);
+  const dir = dirFromYawPitch(angle.yaw, pitch);
+  const t = grab[1] / dir[1];
+  let dx = grab[0] - dir[0] * t;
+  let dz = grab[2] - dir[2] * t;
+  // Twice, so that stopping at one wall cannot push the POV through another.
+  for (let pass = 0; pass < 2; pass++) {
+    for (const { nx, nz, gap, min } of limits) {
+      const short = min - (gap + nx * dx + nz * dz);
+      if (short > 0) {
+        dx += nx * short;
+        dz += nz * short;
+      }
+    }
+  }
+  for (const { wall, index, point } of corners) {
+    const moved = [point[0] - dx, point[1], point[2] - dz];
+    const corner = { ...dirToYawPitch(moved), depth: Math.hypot(...moved) };
+    corner.pitch = Math.max(-89, Math.min(89, corner.pitch));
+    if (wall === 'floor') corner.pitch = Math.min(corner.pitch, -1.5);
+    if (wall === 'ceiling') corner.pitch = Math.max(corner.pitch, 1.5);
+    layers[wall].sphereQuad[index] = corner;
+  }
+  requestRender();
+}
+
+function setPovMode(on) {
+  povMode = on;
+  el('bw-pov').classList.toggle('active', on);
+  el('bw-pov').setAttribute('aria-pressed', String(on));
+  el('builder-overlay').style.cursor = on ? 'move' : 'crosshair';
+  if (on) toast('All corners selected — drag the panorama to move the POV around the room');
   requestRender();
 }
 
@@ -1514,6 +1678,7 @@ export function initBuilder(h = {}) {
   }
   el('bw-snap-corners').addEventListener('click', snapAllSourceCorners);
   el('bw-auto-fit').addEventListener('click', autoFitPlacement);
+  el('bw-pov').addEventListener('click', () => setPovMode(!povMode));
   el('bw-play').addEventListener('click', () => {
     if (saving) {
       toast('Please wait for the video panorama to finish recording');
@@ -1592,6 +1757,7 @@ export function closeBuilder() {
   playing = false;
   for (const video of videoSources()) video.pause();
   setMinimized(false);
+  setPovMode(false);
   detachLive();
   handlers.onClose();
 }

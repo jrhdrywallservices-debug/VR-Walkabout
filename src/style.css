@@ -1046,7 +1046,8 @@ body.builder-minimized #builder-left {
   flex-wrap: wrap;
 }
 
-.wall-chip.active {
+.wall-chip.active,
+#bw-pov.active {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;

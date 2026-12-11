@@ -1,4 +1,4 @@
-import 'aframe';
+import './aframe.js';
 import './components/hotspot.js';
 
 import { state, loadTour } from './state.js';
