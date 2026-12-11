@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: vr-walkabout
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
