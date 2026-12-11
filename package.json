@@ -9,7 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "aframe": "^1.6.0"
+    "aframe": "^1.6.0",
+    "mediabunny": "^1.66.7"
   },
   "devDependencies": {
     "playwright": "^1.66.0",

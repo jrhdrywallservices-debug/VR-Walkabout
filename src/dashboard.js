@@ -6,17 +6,20 @@ import * as media from './media.js';
 import { toast, buildSceneList } from './ui.js';
 
 const PROJECT_NAME_KEY = 'vr-walkabout-project-name';
-let handlers = { onTourReplaced: () => {}, onOpenBuilder: () => {} };
+let handlers = { onTourReplaced: () => {}, onOpenBuilder: () => {}, onEditScene: () => {} };
 
 const el = (id) => document.getElementById(id);
 
 export function initDashboard(h) {
   handlers = { ...handlers, ...h };
 
-  el('btn-dashboard').addEventListener('click', openDashboard);
   el('dash-close').addEventListener('click', closeDashboard);
   el('dashboard').addEventListener('click', (e) => {
-    if (e.target.id === 'dashboard') closeDashboard();
+    if (e.target.id === 'dashboard' && document.body.dataset.stage !== 'gallery') closeDashboard();
+  });
+  el('media-create-pano').addEventListener('click', () => {
+    closeDashboard();
+    handlers.onOpenBuilder();
   });
 
   for (const btn of document.querySelectorAll('#dash-tabs button')) {
@@ -62,6 +65,7 @@ export function initDashboard(h) {
 
 export function openDashboard() {
   el('dashboard').classList.remove('hidden');
+  selectTab('media');
   renderProjects();
   renderMedia();
 }
@@ -244,6 +248,13 @@ export function useAsScene(m) {
   return scene;
 }
 
+function openMediaForHotspots(m) {
+  const existing = state.tour.scenes.find((scene) => scene.src === media.mediaRef(m));
+  const scene = existing || useAsScene(m);
+  closeDashboard();
+  handlers.onEditScene(scene);
+}
+
 function renderMedia() {
   const grid = el('media-grid');
   grid.innerHTML = '';
@@ -273,9 +284,11 @@ function renderMedia() {
     const row = document.createElement('div');
     row.className = 'row';
     const sceneBtn = document.createElement('button');
-    sceneBtn.textContent = '➕ Scene';
-    sceneBtn.title = 'Add as a panorama scene';
-    sceneBtn.addEventListener('click', () => useAsScene(m));
+    sceneBtn.textContent = 'Open panorama';
+    sceneBtn.title = m.kind === 'video'
+      ? 'Open this 360° video and add interactive hotspots'
+      : 'Open this panorama and add interactive hotspots';
+    sceneBtn.addEventListener('click', () => openMediaForHotspots(m));
     const copyBtn = document.createElement('button');
     copyBtn.textContent = '🔗 Ref';
     copyBtn.title = 'Copy media reference for hotspot media fields';

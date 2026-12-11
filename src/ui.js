@@ -2,6 +2,7 @@
 
 import { state } from './state.js';
 import { resolveSrc } from './media.js';
+import { sound } from './sound.js';
 
 let onSelectScene = () => {};
 
@@ -39,7 +40,7 @@ export function setCurrentScene(scene) {
   });
 }
 
-export function openPopup(hotspot) {
+export function openPopup(hotspot, { onEnded } = {}) {
   const popup = document.getElementById('popup');
   document.getElementById('popup-title').textContent = hotspot.label || 'Info';
   document.getElementById('popup-text').textContent = hotspot.text || '';
@@ -55,6 +56,7 @@ export function openPopup(hotspot) {
       video.controls = true;
       video.autoplay = true;
       video.playsInline = true;
+      if (onEnded) video.addEventListener('ended', onEnded);
       mediaBox.appendChild(video);
     } else if (media.kind === 'image') {
       const img = document.createElement('img');
@@ -63,6 +65,7 @@ export function openPopup(hotspot) {
       mediaBox.appendChild(img);
     }
   }
+  sound.ducked = media?.kind === 'video';
   popup.classList.remove('hidden');
 }
 
@@ -71,6 +74,7 @@ export function closePopup() {
   if (popup.classList.contains('hidden')) return;
   popup.classList.add('hidden');
   popup.querySelector('video')?.pause();
+  sound.ducked = false;
 }
 
 let toastTimer;

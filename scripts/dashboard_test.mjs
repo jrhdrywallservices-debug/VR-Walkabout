@@ -149,6 +149,47 @@ if (before === after) throw new Error('corner drag did not change the projected 
 // dimmed region near TL should now be visible (alpha-blended, different from bright draw)
 console.log('PASS photo corner drag re-crops the projected wall');
 
+// 10b. Drag a pink placement corner in the bottom (equirect) view
+const beforePlace = await panoSum();
+const panoOverlay = await page.$('#builder-overlay');
+const pbox = await panoOverlay.boundingBox();
+const pinkHandle = await page.evaluate(() => {
+  const c = document.getElementById('builder-overlay');
+  const ctx = c.getContext('2d');
+  const img = ctx.getImageData(0, 0, c.width, c.height).data;
+  for (let y = 0; y < c.height; y += 2) {
+    for (let x = 0; x < c.width; x += 2) {
+      const i = (y * c.width + x) * 4;
+      if (img[i] === 0xff && img[i + 1] === 0x5a && img[i + 2] === 0x8a && img[i + 3] > 200) return { x, y };
+    }
+  }
+  return null;
+});
+if (!pinkHandle) throw new Error('no placement handle found on equirect overlay');
+const psx = pbox.width / 2048;
+const psy = pbox.height / 1024;
+await page.mouse.move(pbox.x + pinkHandle.x * psx, pbox.y + pinkHandle.y * psy);
+await page.mouse.down();
+await page.mouse.move(pbox.x + pinkHandle.x * psx - 60, pbox.y + pinkHandle.y * psy - 40, { steps: 6 });
+await page.mouse.up();
+await page.waitForTimeout(300);
+const afterPlace = await panoSum();
+if (beforePlace === afterPlace) throw new Error('placement corner drag did not change the panorama');
+console.log('PASS placement corner drag moves the wall on the sphere');
+
+// 10c. Floor surface: select floor, load photo, verify bottom region is painted
+await page.selectOption('#bw-wall', 'floor');
+await page.setInputFiles('#bw-photo-file', { name: 'floor.jpg', mimeType: 'image/jpeg', buffer: artwork });
+await page.waitForFunction(() => {
+  const c = document.getElementById('builder-canvas');
+  const d = c.getContext('2d').getImageData(c.width / 2, Math.floor(c.height * 0.93), 1, 1).data;
+  // background gradient down there is dark blue-gray; artwork pixels differ
+  return !(Math.abs(d[0] - d[2]) < 25 && d[2] > d[0]);
+});
+const distanceHidden = await page.$eval('#wrap-bw-distance', (e) => e.classList.contains('hidden'));
+if (!distanceHidden) throw new Error('distance input should be hidden for floor');
+console.log('PASS floor photo projected around the nadir');
+
 // 11. Save & add as scene
 await page.fill('#builder-name', 'Built pano');
 await page.click('#builder-add-scene');

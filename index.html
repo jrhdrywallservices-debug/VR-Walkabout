@@ -17,8 +17,9 @@
     >
       <a-assets id="assets" timeout="15000"></a-assets>
 
-      <a-sky id="pano-sky" radius="100" color="#101318"></a-sky>
-      <a-videosphere id="pano-video" radius="100" visible="false"></a-videosphere>
+      <!-- Turned so the centre of the panorama image is straight ahead (yaw 0). -->
+      <a-sky id="pano-sky" radius="100" color="#101318" rotation="0 -90 0"></a-sky>
+      <a-videosphere id="pano-video" radius="100" visible="false" rotation="0 -90 0"></a-videosphere>
 
       <a-entity id="hotspot-root"></a-entity>
 
@@ -27,15 +28,27 @@
       </a-entity>
     </a-scene>
 
-    <!-- 2D overlay UI -->
     <header id="topbar">
-      <span id="tour-title">VR Walkabout</span>
+      <button id="btn-dashboard" title="Back to Media Center">← Media Center</button>
+      <span id="tour-title" class="hidden"></span>
+      <nav id="workspace-steps" aria-label="Workspace steps">
+        <button data-stage="panorama">1 · Panorama</button>
+        <button data-stage="hotspots">2 · Hotspots</button>
+        <button data-stage="publish">3 · Export</button>
+      </nav>
       <span id="scene-name"></span>
-      <button id="btn-dashboard" title="Dashboard: projects, media, panorama builder">☰ Dashboard</button>
-      <button id="btn-editor" title="Toggle editor mode (E)">✏️ Edit</button>
+      <button id="btn-preview-3d">Preview in 3D</button>
+      <button id="btn-next-stage">Add hotspots →</button>
     </header>
 
     <nav id="scene-list" aria-label="Scenes"></nav>
+
+    <!-- Viewer zoom (the mouse wheel and pinching work too) -->
+    <div id="zoom-controls" role="group" aria-label="Zoom">
+      <button id="zoom-out" aria-label="Zoom out">−</button>
+      <button id="zoom-reset" title="Reset zoom">100%</button>
+      <button id="zoom-in" aria-label="Zoom in">+</button>
+    </div>
 
     <!-- Info hotspot popup -->
     <div id="popup" class="hidden" role="dialog" aria-modal="true">
@@ -49,46 +62,141 @@
 
     <!-- Editor panel -->
     <aside id="editor-panel" class="hidden">
-      <h2>Editor</h2>
-      <p class="hint">Click the panorama to place a hotspot.<br />Click a hotspot to edit it.</p>
-      <form id="hotspot-form" class="hidden">
-        <h3 id="form-heading">Hotspot</h3>
-        <label>Type
-          <select name="type">
-            <option value="nav">Navigation</option>
-            <option value="info">Info</option>
-          </select>
+      <section id="panorama-settings">
+        <h2>Panorama</h2>
+        <label>Name
+          <input id="panorama-name" type="text" />
         </label>
-        <label>Label
-          <input name="label" type="text" placeholder="e.g. Kitchen" />
-        </label>
-        <label data-for="nav">Target scene
-          <select name="target"></select>
-        </label>
-        <label data-for="info">Media type
-          <select name="mediaKind">
-            <option value="none">None</option>
-            <option value="image">Image</option>
-            <option value="video">Video</option>
-          </select>
-        </label>
-        <label data-for="info">Media URL
-          <input name="mediaSrc" type="text" placeholder="media/photo.jpg" />
-        </label>
-        <label data-for="info">Text
-          <textarea name="text" rows="3" placeholder="Description shown in the popup"></textarea>
+        <label>Starting view (degrees left of the image centre)
+          <input id="panorama-yaw" type="number" min="-180" max="180" step="1" />
         </label>
         <div class="row">
-          <button type="submit">Save</button>
-          <button type="button" id="btn-reposition">Move</button>
-          <button type="button" id="btn-delete" class="danger">Delete</button>
+          <button id="btn-save-panorama" type="button">Save panorama</button>
+          <button id="btn-replace-panorama" type="button">Replace media</button>
         </div>
-      </form>
-      <div class="row">
-        <button id="btn-export">⬇ Export tour.json</button>
-        <button id="btn-reset" class="danger" title="Discard local edits and reload tour.json">Reset</button>
+        <input id="replace-panorama-file" type="file" accept="image/*,video/*" hidden />
+      </section>
+
+      <section id="hotspot-settings">
+        <div id="hotspot-overview">
+          <h2>Hotspots</h2>
+          <p id="hotspot-list-empty" class="hint">
+            No hotspots yet. Click “New hotspot”, then click the four corners of the
+            area on the panorama.
+          </p>
+          <ul id="hotspot-list"></ul>
+        </div>
+        <form id="hotspot-form" class="hidden">
+          <button type="button" id="hotspot-back" class="link">← All hotspots</button>
+          <label>Name
+            <input name="label" type="text" placeholder="e.g. Kitchen wall" />
+          </label>
+          <div class="field">
+            <span>Media</span>
+            <div id="hotspot-media-preview"></div>
+            <div class="row">
+              <button type="button" id="hotspot-media-choose">Choose from library…</button>
+              <button type="button" id="hotspot-media-clear" class="danger">Remove</button>
+            </div>
+          </div>
+          <div data-for="region">
+            <label>Media opacity
+              <input name="mediaOpacity" type="range" min="0.1" max="1" step="0.05" value="1" />
+            </label>
+            <div class="row">
+              <button type="button" id="hotspot-rotate">⟳ Rotate media 90°</button>
+            </div>
+            <label>Outline in the viewer
+              <select name="outline">
+                <option value="hover">When pointed at</option>
+                <option value="always">Always</option>
+                <option value="never">Never</option>
+              </select>
+            </label>
+            <label class="check">
+              <input name="showLabel" type="checkbox" /> Show the name in the viewer
+            </label>
+            <div data-for="video">
+              <label class="check">
+                <input name="mediaLoop" type="checkbox" checked /> Loop the video
+              </label>
+              <label class="check">
+                <input name="mediaAutoplay" type="checkbox" checked /> Start playing automatically
+              </label>
+              <label>Sound in the viewer
+                <select name="mediaSound">
+                  <option value="smart">Smart — louder when looked at</option>
+                  <option value="on">Always on</option>
+                  <option value="off">Muted</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <label class="check">
+            <input name="hidden" type="checkbox" /> Hidden until another hotspot shows it
+          </label>
+          <div class="field">
+            <span>Actions</span>
+            <!-- One block per trigger, built by editor.js -->
+            <div id="hotspot-actions"></div>
+          </div>
+          <label id="hotspot-text-field">Popup text
+            <textarea name="text" rows="3" placeholder="Description shown in the popup"></textarea>
+          </label>
+          <div class="row">
+            <button type="button" id="btn-delete" class="danger">Delete hotspot</button>
+          </div>
+        </form>
+      </section>
+
+      <div class="row panel-footer">
+        <button id="btn-export">Export project</button>
+        <button id="btn-reset" class="danger" title="Discard local edits and reload tour.json">Reset project</button>
       </div>
     </aside>
+
+    <!-- Flat panorama: all placement and editing happens here -->
+    <section id="hotspot-2d-editor" class="hidden" aria-label="2D panorama editor">
+      <header>
+        <div>
+          <strong id="map-title">Panorama</strong>
+          <span id="hotspot-2d-status"></span>
+        </div>
+        <div class="hotspot-tools">
+          <button id="hotspot-add" class="primary">＋ New hotspot</button>
+          <button id="hotspot-cancel" class="hidden">Cancel</button>
+          <label>Zoom
+            <input id="hotspot-zoom" type="range" min="1" max="4" step="0.25" value="1" />
+          </label>
+          <button id="hotspot-grid" class="active">Grid</button>
+        </div>
+      </header>
+      <div id="hotspot-map-viewport">
+        <div id="hotspot-map-content">
+          <img id="hotspot-map-media" alt="" draggable="false" />
+          <video id="hotspot-map-video" class="hidden" muted playsinline></video>
+          <canvas id="hotspot-map-overlay"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Media library picker -->
+    <div id="media-library" class="hidden" role="dialog" aria-modal="true" aria-label="Media library">
+      <div id="media-library-card">
+        <header>
+          <h2>Media library</h2>
+          <div class="row">
+            <button id="media-library-import">⬆ Import media…</button>
+            <input id="media-library-file" type="file" accept="image/*,video/*" multiple hidden />
+            <button id="media-library-close" aria-label="Close">✕</button>
+          </div>
+        </header>
+        <p id="media-library-empty" class="hint">
+          Nothing imported yet. Import images or videos to use them in hotspots.
+        </p>
+        <div id="media-library-grid"></div>
+      </div>
+    </div>
 
     <div id="toast" class="hidden"></div>
 
@@ -96,15 +204,15 @@
     <div id="dashboard" class="hidden">
       <div id="dashboard-card">
         <header>
-          <h1>Dashboard</h1>
+          <h1>Media Center</h1>
           <button id="dash-close" aria-label="Close">✕</button>
         </header>
         <nav id="dash-tabs">
-          <button data-tab="projects" class="active">Projects</button>
-          <button data-tab="media">Media</button>
+          <button data-tab="media" class="active">Media Center</button>
+          <button data-tab="projects">Projects</button>
           <button data-tab="builder">Create Panorama</button>
         </nav>
-        <section id="tab-projects" class="dash-tab">
+        <section id="tab-projects" class="dash-tab hidden">
           <div class="row">
             <input id="project-name" type="text" placeholder="Project name" />
             <button id="btn-save-project">💾 Save</button>
@@ -118,23 +226,34 @@
           <h3>Saved projects</h3>
           <ul id="project-list"></ul>
         </section>
-        <section id="tab-media" class="dash-tab hidden">
+        <section id="tab-media" class="dash-tab">
+          <div class="media-center-heading">
+            <div>
+              <p class="eyebrow">Your 360° workspace</p>
+              <h2>Panoramas, videos, and hotspot media</h2>
+              <p>Import a panorama, adjust it, then place interactive content.</p>
+            </div>
+            <button id="media-create-pano">Create panorama from media</button>
+          </div>
           <div id="dropzone">
-            Drop images or videos here, or
+            Import 360° panoramas, 360° videos, images, and clips
             <button id="btn-import-media">Browse…</button>
             <input id="import-media-file" type="file" accept="image/*,video/*" multiple hidden />
           </div>
-          <div id="media-grid"></div>
+          <div id="media-grid" aria-label="Imported panorama and media gallery"></div>
         </section>
       </div>
     </div>
 
-    <!-- Create Panorama From Photos -->
+    <!-- Create Panorama From Photos or Videos -->
     <div id="builder" class="hidden">
       <div id="builder-left">
         <header>
-          <h2>Create Panorama From Photos</h2>
-          <button id="builder-close">✕ Close</button>
+          <h2>Create Panorama From Media</h2>
+          <div class="row">
+            <button id="builder-minimize" title="Hide the editor and keep only the live view — handy while a 360° video exports">▁ Minimize</button>
+            <button id="builder-close">✕ Close</button>
+          </div>
         </header>
         <div id="builder-controls">
           <label>Wall
@@ -143,45 +262,79 @@
               <option value="right">Right</option>
               <option value="back">Back</option>
               <option value="left">Left</option>
+              <option value="ceiling">Ceiling (top)</option>
+              <option value="floor">Floor (bottom)</option>
             </select>
           </label>
-          <label>Width (m)
-            <input id="bw-width" type="number" value="4" min="0.2" step="0.1" />
+          <label><span id="lbl-bw-width">Width (ft)</span>
+            <input id="bw-width" type="number" value="13.1" min="0.5" step="0.1" />
           </label>
-          <label>Height (m)
-            <input id="bw-height" type="number" value="2.7" min="0.2" step="0.1" />
+          <label><span id="lbl-bw-height">Height (ft)</span>
+            <input id="bw-height" type="number" value="8.9" min="0.5" step="0.1" />
           </label>
-          <label>Distance (m)
-            <input id="bw-distance" type="number" value="2" min="0.2" step="0.1" />
+          <label id="wrap-bw-distance"><span id="lbl-bw-distance">Distance (ft)</span>
+            <input id="bw-distance" type="number" value="6.6" min="0.5" step="0.1" />
           </label>
-          <button id="bw-photo">📷 Load photo</button>
-          <input id="bw-photo-file" type="file" accept="image/*" hidden />
+          <button id="bw-photo">📷 Load media</button>
+          <input id="bw-photo-file" type="file" accept="image/*,video/*" hidden />
+          <button id="bw-sample-guide">🗺️ Mapping example</button>
+          <button id="bw-snap-corners" class="hidden">🧲 Snap all corners</button>
           <button id="bw-reset">Reset corners</button>
-          <button id="bw-remove" class="danger">Remove photo</button>
+          <button id="bw-remove" class="danger">Remove media</button>
         </div>
+        <fieldset id="bw-video-areas" class="hidden">
+          <legend>Use this video for</legend>
+          <div class="video-area-checks">
+            <label><input type="checkbox" value="front" /> Front</label>
+            <label><input type="checkbox" value="right" /> Right</label>
+            <label><input type="checkbox" value="back" /> Back</label>
+            <label><input type="checkbox" value="left" /> Left</label>
+            <label><input type="checkbox" value="ceiling" /> Ceiling</label>
+            <label><input type="checkbox" value="floor" /> Floor</label>
+          </div>
+          <p id="bw-video-owner-hint" class="hint"></p>
+        </fieldset>
         <div id="photo-editor-wrap">
           <canvas id="photo-canvas" width="1600" height="1000"></canvas>
           <canvas id="photo-overlay" width="1600" height="1000"></canvas>
-          <div id="photo-hint">Load a photo, then drag the 4 corners to isolate the wall</div>
+          <div id="photo-hint">Load an image or video, then drag the 4 corners to isolate the wall</div>
         </div>
         <div id="builder-preview-wrap">
           <canvas id="builder-canvas" width="2048" height="1024"></canvas>
           <canvas id="builder-overlay" width="2048" height="1024"></canvas>
         </div>
+        <div class="row builder-preview-actions">
+          <button id="bw-auto-fit">✨ Auto-fix 360° placement</button>
+          <button id="bw-play" class="hidden">▶ Play videos</button>
+          <button id="bw-sound" class="hidden" aria-pressed="true">🔊 Sound on</button>
+        </div>
         <div id="builder-walls"></div>
         <div class="row">
           <input id="builder-name" type="text" placeholder="Panorama name" value="My panorama" />
           <button id="builder-save">💾 Save to media</button>
+          <button id="builder-export">⬇ Export 360° MP4</button>
           <button id="builder-add-scene">➕ Save &amp; add as scene</button>
         </div>
         <p class="hint">
-          Drag the corner handles on the photo to isolate the wall — the marked
-          region is perspective-corrected and projected onto the chosen wall.
-          The strip below is the equirectangular composite; the right side is
-          the live VR view — drag it to look around.
+          Top: drag the blue corners on the image or video frame to isolate the wall.
+          Other area masks are shown in grey and remain separate while you draw.
+          Nearby corners on the same source snap automatically; use Snap all corners
+          to join any remaining close corners in both editors.
+          Bottom: drag pink corners to place the wall on the sphere. Welded
+          corners move together; hold Shift to move just the selected corner.
+          The right side is the live VR view — drag to look around, scroll or
+          pinch to zoom. Play videos to see and hear them there as the
+          exported 360° video will sound.
+          Panoramas containing video can be exported as 360° MP4 or saved as a
+          scene; image-only panoramas export as JPEG.
         </p>
       </div>
-      <div id="builder-right"><span id="builder-live-hint">Live view — drag to look around</span></div>
+      <!-- Shown instead of the editor while it is minimized -->
+      <div id="builder-mini" class="hidden">
+        <span id="builder-status" role="status"></span>
+        <button id="builder-restore">▣ Show editor</button>
+      </div>
+      <div id="builder-right"><span id="builder-live-hint">Live view — drag to look around, scroll to zoom</span></div>
     </div>
   </body>
 </html>

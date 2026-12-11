@@ -22,6 +22,16 @@ A demo tour with generated placeholder panoramas is included — just run the de
 - **Panorama scenes** — equirectangular images (`a-sky`) or 360° video (`a-videosphere`)
 - **Navigation hotspots** — jump between scenes with a fade transition
 - **Info hotspots** — popup with title, text, and an optional image or video
+- **Hotspot actions** — each hotspot can act when it is clicked, when it is
+  pointed at, and when its video ends: open the popup, go to a panorama, open
+  a web link, play/pause or restart a hotspot video, show or hide a hotspot,
+  close the popup. Hotspots can start hidden until another one shows them.
+- **Hotspot video playback** — a video on a hotspot area can loop or play once,
+  start by itself or wait for an action, and has **smart sound**: full volume
+  while it is in view, fading out as you look away or zoom in elsewhere, and
+  silent while a popup video plays (or always on / muted)
+- **Zoom** — mouse wheel, two-finger pinch, or the −/+ buttons in the 3D view;
+  dragging slows down to match the zoom
 - **Scene list bar** — jump directly to any scene
 - **Dashboard** (`☰ Dashboard`):
   - **Projects** — save/load named projects (stored in IndexedDB), start a new
@@ -85,6 +95,42 @@ A demo tour with generated placeholder panoramas is included — just run the de
 }
 ```
 
+`type` is what a click does: `"nav"` goes to `target`, `"info"` opens the popup.
+Anything else goes in `actions`, keyed by trigger (`click`, `hover`, `end` —
+when the hotspot's video ends, on its area or in the popup). A hotspot drawn in
+the editor also has `points`, the corners of its area.
+
+```jsonc
+{
+  "id": "h-3",
+  "type": "info",
+  "label": "Wall video",
+  "points": [ { "yaw": 12, "pitch": 8 }, /* … three more corners */ ],
+  "media": { "kind": "video", "src": "media:m-abc123" },
+  "mediaLoop": false,                // default true; "end" on the area needs false
+  "mediaAutoplay": false,            // default true
+  "mediaSound": "smart",             // "smart" (default) | "on" | "off"
+  "hidden": false,                   // true: not shown until a "show" action
+  "actions": {
+    "click": { "do": "toggleMedia" },
+    "end":   { "do": "show", "hotspot": "h-4" }
+  }
+}
+```
+
+| `do`           | Effect                                   | Extra field                         |
+| -------------- | ---------------------------------------- | ----------------------------------- |
+| `none`         | nothing                                  |                                     |
+| `popup`        | open the popup with the media and text   |                                     |
+| `nav`          | go to another panorama                   | `target`: scene id                  |
+| `link`         | open a web link (click only)             | `url`                               |
+| `toggleMedia`  | play or pause a hotspot's area video     | `hotspot`: id, default this hotspot |
+| `restartMedia` | play a hotspot's area video from the start | `hotspot`                         |
+| `show`, `hide` | show or hide a hotspot                   | `hotspot`                           |
+| `closePopup`   | close the popup (video end only)         |                                     |
+
+`hover` and `end` actions only run in the 3D view, not while editing in 2D.
+
 To use your own tour: drop panoramas into `public/panos/`, popup media into `public/media/`,
 and edit `public/tour.json` (or place hotspots in the editor and export). Alternatively,
 import everything through the dashboard's Media tab — `src` fields may be regular URLs or
@@ -101,10 +147,14 @@ src/
   main.js                  bootstrap & event wiring
   state.js                 tour loading, drafts, export
   scene.js                 panorama switching, hotspot spawning, transitions
+  actions.js               hotspot triggers and actions (stored form, options)
+  sound.js                 when hotspot videos may be heard
+  zoom.js                  3D view zoom (wheel, pinch, buttons)
   ui.js                    scene list, popups, toasts
   editor.js                visual hotspot editor
   dashboard.js             projects + media library overlay
   panobuilder.js           Create Panorama From Photos
+  panovideo.js             offline 360° MP4 export (every frame + audio)
   db.js                    IndexedDB wrapper (media, projects)
   media.js                 media library + media: URL resolution
   components/hotspot.js    A-Frame hotspot component
@@ -112,6 +162,8 @@ scripts/
   generate_assets.py       regenerates the placeholder demo assets (needs Pillow)
   smoke_test.mjs           headless viewer/editor smoke test
   dashboard_test.mjs       headless dashboard/media/projects/builder test
+  hotspot_actions_test.mjs headless hotspot actions/sound/zoom test (needs ffmpeg)
+  video_export_test.mjs    headless 360° video export test (needs ffmpeg/ffprobe)
 ```
 
 ## Smoke test
@@ -120,4 +172,6 @@ scripts/
 npx vite --port 5199 &     # start dev server
 node scripts/smoke_test.mjs
 node scripts/dashboard_test.mjs
+node scripts/hotspot_actions_test.mjs
+node scripts/video_export_test.mjs
 ```
