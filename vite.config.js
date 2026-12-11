@@ -25,6 +25,9 @@ async function playerHtml() {
 }
 
 export default defineConfig({
+  // A-Frame alone is about 1.3 MB minified and has to load up front, so the
+  // main chunk is always well over Vite's default 500 kB warning limit.
+  build: { chunkSizeWarningLimit: 1600 },
   plugins: [
     {
       name: 'player-html',
